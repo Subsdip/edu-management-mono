@@ -1,0 +1,166 @@
+.fullscreen-loader-view {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(255, 255, 255, 0.8); 
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999; 
+}
+
+.loaderView {
+  border: 8px solid #f3f3f3;
+  border-top: 8px solid #F08B51;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+textarea {
+    padding: 10px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background-color: #f9f9f9;
+    color: #333;
+    outline: none;
+    transition: border-color 0.3s ease;
+    max-width: 140px;
+    transition: border-color 0.3s ease;
+}
+
+input:focus,
+textarea:focus {
+    border-color: #007BFF;
+    outline: none;
+    background-color: #f0f8ff;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #999;
+    font-style: italic;
+}
+
+
+.viewCourse-main{
+    display: flex;
+    justify-content: center;
+}
+
+.viewCourse-main-search{
+    display: flex;
+    justify-content: center;
+}
+
+.calender{
+    padding: 10px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background-color: #f9f9f9;
+    color: #333;
+    outline: none;
+    min-width: 200px;
+}
+
+.viewCourse-main-form-slot-time > input{
+    padding: 10px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background-color: #f9f9f9;
+    color: #333;
+    outline: none;
+    transition: border-color 0.3s ease;
+    max-width: 80px;
+}
+
+.viewCourse-main-search-label{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 20px;
+    height: min-content;
+    font-size: large;
+    font-weight: 600;
+    font-family: 'Courier New', Courier, monospace;
+    margin: 20px;
+}
+
+.viewCourse-main-search-label > button{
+    background-color: #F08B51;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.viewCourse-main-form{
+    font-size: large;
+    font-weight: 400;
+    font-family: 'Courier New', Courier, monospace;
+}
+
+.viewCourse-main-form-top{
+    height: 20vh;
+    display: flex;
+    justify-content: space-evenly;
+    flex-direction: row;
+}
+
+.viewCourse-main-form-left{
+    display: flex;
+    height: 20vh;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+}
+
+.viewCourse-main-form-right{
+    display: flex;
+    height: 20vh;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+}
+
+.viewCourse-main-form-status{
+    display: flex;
+    flex-direction: row;
+}
+
+
+.viewCourse-main-form-bottom{
+    background-color: aliceblue;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    min-height: 45vh;
+    gap: 40px;
+}
+
+.submitButton{
+    background-color: #F08B51;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+    cursor: pointer;
+}

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<body>
+    <div th:fragment="viewCourse">
+        <head>
+            <link rel="stylesheet" th:href="@{/css/events/viewcourse.css}" href="/css/events/viewcourse.css">
+        </head>
+        <body>
+            <div class="viewCourse-main">
+                <h2>Review Class</h2>
+            </div>
+            <div class="fullscreen-loader-view" id="fullscreenLoaderView" style="display: none;">
+                <div class="loaderView" id="loader"></div>
+            </div>
+            <div class="viewCourse-main-search">
+                <label class="viewCourse-main-search-label">Search for a Class:
+                    <input type="text" id="classSearchId"/>
+                    <button type="button" onclick="fetchClass()">Search</button>
+                </label>
+            </div>
+            <form class="viewCourse-main-form" name="viewFrom">
+                <div class="viewCourse-main-form-top">
+                    <div class="viewCourse-main-form-left">
+                        <label for="calendar">Date:
+                            <input type="date" id="calendar" class="calender" readonly>
+                        </label>
+                        <label class="viewCourse-main-form-subject">Course: 
+                            <input type="text" id="viewSubject" readonly>
+                        </label>
+                        <label class="viewCourse-main-form-status">
+                            Class Status:
+                            <div>
+                                <label><input type="radio" name="radioGrpName" id="statusNew" value="NEW"> NEW</label>
+                                <label><input type="radio" name="radioGrpName" id="statusWip" value="WIP"> WIP</label>
+                                <label><input type="radio" name="radioGrpName" id="statusComp" value="COMP"> COMP</label>
+                            </div>
+                        </label>
+                    </div>
+                    <div class="viewCourse-main-form-right">
+                        <label class="viewCourse-main-form-slot-time">Slot Time (24-Hour): 
+                            <input type="number" id="slotStartTime" min="0" max="23" maxlength="2" readonly>
+                            <a>-</a>
+                            <input type="number" id="slotEndTime" min="0" max="23" maxlength="2" readonly>
+                        </label>
+                        <label class="viewCourse-main-form-faculty">Faculty: 
+                            <input type="text" id="viewFaculty" readonly>
+                        </label>
+                    </div>
+                </div>
+                <div class="viewCourse-main-form-bottom">
+                    <div id="namedContainer">
+
+                    </div>
+                    <div>
+                        <button type="button" onclick="submitClassForm()" class="submitButton">Submit</button>
+                    </div>
+                </div>
+            </form>
+        </body>
+    </div>
+</body>
+</html>

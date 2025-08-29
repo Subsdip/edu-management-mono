@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<body>
+    <div th:fragment="footerFrag">
+        <head>
+            <link rel="stylesheet" th:href="@{/css/fragments/footer.css}" href="/css/fragments/footer.css">
+            
+            <script defer>
+                let stompClient = null;
+
+                function connectWebSocket(){
+                    const socket = new SockJS("http://localhost:8089/edu-mail");
+                    stompClient = Stomp.over(socket);
+
+                    stompClient.connect({}, ()=>{
+                        console.log("Connected to WebSocket");
+
+                        stompClient.subscribe('/topic/mail-status', (message) => {
+                            console.log("Message Header :" + message.header);
+                            console.log("Message Body : "+message.body);
+                            if(message.body === "Y"){
+                                alert('Mail send Successfully!');
+                                return;
+                            };
+                            console.log(message);
+                            return;
+                        });
+                    },(error) => {
+                        console.log("Connection Lost!!!! Reconnecting in 3s....",error);
+                        setTimeout(connectWebSocket(), 3000);
+                    });
+                }
+
+                function connectWebSocketEmail(){
+                    const socket = new SockJS("http://localhost:8020/edu-mail");
+                    stompClient = Stomp.over(socket);
+
+                    stompClient.connect({}, ()=>{
+                        console.log("Connected to WebSocket");
+
+                        stompClient.subscribe('/email-topic/mail-status', (message) => {
+                            console.log("Message Header :" + message.header);
+                            console.log("Message Body : "+message.body);
+                            if(message.body === "Y"){
+                                alert('Mail send Successfully!');
+                                return;
+                            };
+                            console.log(message);
+                            return;
+                        });
+                    },(error) => {
+                        console.log("Connection Lost!!!! Reconnecting in 3s....",error);
+                        setTimeout(connectWebSocketEmail(), 3000);
+                    });
+                }
+
+                window.onload = () => {
+                    connectWebSocket();
+                    connectWebSocketEmail();
+                }
+
+
+                let courses = {};
+                let faculty = {};
+                let studentsAll = {};
+                let studentAllIds = [];
+                let studentSelectedIds = [];
+                let studentCourseDetailFinal = [];
+                let classDetail = {};
+
+                window.addEventListener("DOMContentLoaded", () => {
+                    studentAllIds = []
+                    studentSelectedIds = [];
+                });
+
+                function initFragment(){
+                    if(document.getElementById("scheduleFragmentId")){
+                        studentAllIds = [];
+                        studentSelectedIds = [];
+                    }
+                }
+
+                function checkBackDate(obj){
+                    if(obj != undefined || obj != null){  
+                        const selectedDate = new Date(obj.value);
+                        const today = new Date();
+
+                        selectedDate.setHours(0, 0, 0, 0);
+                        today.setHours(0, 0, 0, 0);
+
+                        if (selectedDate < today) {
+                            alert('Back Date selection is not allowed!');
+                            obj.value = "";
+                            return;
+                        }
+                    }
+                }
+
+                async function fetchAllCourse() {
+                    document.getElementById("fullscreenLoaderSchedule").style.display = 'flex';
+
+                    try {
+                        const response = await fetch('http://localhost:8086/course/getCourses');
+                        const data = await response.json();
+
+                        const slotDate = document.getElementById("calendar").value;
+                        console.log(slotDate);
+                        if(slotDate == undefined || slotDate == null || slotDate == '' || slotDate == ""){
+                            alert('Please enter the date!!!');
+                            return;
+                        }
+                        const startTime = document.getElementById("slotStartTime").value;
+                        if(startTime == undefined || startTime == null || startTime == '' || startTime == ""){
+                            alert('Please enter the start time!!!');
+                            return;
+                        }
+                        document.getElementById("sendFaculty").value = "";
+                        const timeSlot = startTime + "-" + document.getElementById("slotEndTime").value;
+                        
+                        const selectCourse = document.getElementById("sendSubject");
+                        const selectCourseId = document.getElementById("hiddenSubject");
+                        selectCourse.innerHTML = '<option value="">Select a Course</option>';
+
+                        courses = data.data;
+                    if (Array.isArray(courses)) {
+                        const courseId = new Map();
+                            courses.forEach(course => {
+                                const option = document.createElement("option");
+                                option.value = course.courseName;
+                                option.textContent = course.courseName;
+                                selectCourse.appendChild(option);
+
+                                courseId.set(course.courseName, course.id);
+                            });
+                            
+                            selectCourse.addEventListener("change", function () {
+                                selectCourseId.value = courseId.get(this.value);
+                                fetchFaculties(courseId.get(this.value),slotDate,timeSlot);
+                            });
+
+                        } else {
+                            console.log("Expected an array in response.data but got: ", courses);
+                        } 
+                        
+                    } catch (error) {
+                        console.log("Error while fetching course", error);
+                    }
+                    finally{
+                        document.getElementById("fullscreenLoaderSchedule").style.display = 'none';
+                    }
+                }
+
+                async function fetchAllAvailableStudents() {
+                    try {
+                        const slotDate = document.getElementById("calendar").value;
+                        const timeSlot = document.getElementById("slotStartTime").value + "-" + document.getElementById("slotEndTime").value;
+                        const url = 'scheduledDate=' + slotDate + '&timeSlot=' + timeSlot;
+                        const response = await fetch('http://localhost:8089/class/getAvailableStudents?' + url);
+                        const data = await response.json();
+                        
+                        studentsAll = data;
+                    if (Array.isArray(studentsAll)) {
+                            studentAllIds = [];
+                            studentsAll.forEach(student => {
+                                studentAllIds.push(student);
+                            });
+                            document.getElementById("slotStartTime").readOnly = true;
+                        } else {
+                            fetchAllStudents();
+                        }   
+                    } catch (error) {
+                        fetchAllStudents();
+                        console.log("Error while fetching all students", error);
+                    }
+                }
+
+                async function fetchAllStudents() {
+                    try {
+                        const message = document.getElementById("studentsIdsAdded");
+                        message.textContent = "";
+                        studentAllIds = []
+                        studentSelectedIds = [];
+                        const response = await fetch('http://localhost:8088/student/getStudents');
+                        const data = await response.json();
+                        
+                        studentsAll = data.data;
+                    if (Array.isArray(studentsAll)) {
+                            studentAllIds = [];
+                            studentsAll.forEach(student => {
+                                studentAllIds.push(student.studentId);
+                            });
+                            document.getElementById("slotStartTime").readOnly = true;
+                        } else {
+                            console.log("Expected an array in response.data but got: ", studentsAll);
+                        }   
+                    } catch (error) {
+                        console.log("Error while fetching all students", error);
+                    }
+                }
+
+                async function fetchFaculties(id,dateslot,timeslot) {
+                    document.getElementById("fullscreenLoaderSchedule").style.display = 'flex';
+                    try {
+                        const response = await
+                        fetch('http://localhost:8087/mentor/getFaculty?courseId=' + id + '&scheduledDate=' + dateslot + '&timeSlot=' + timeslot);
+
+                        const data = await response.json();
+                        const selectFaculty = document.getElementById("sendFaculty");
+                        const selectFacultyId = document.getElementById("hiddenFaculty");
+                        selectFaculty.options.length = 0;
+                        if(data.state == false){
+                            const option = document.createElement("option");
+                            option.value = 'No Faculty Available';
+                            option.textContent = 'No Faculty Available';
+                            option.selected = true;
+                            selectFaculty.appendChild(option);
+                            return;
+                        }else{
+                            const availableFaculties = data.data;
+                            if(Array.isArray(availableFaculties)){
+                                availableFaculties.forEach(faculty => {
+                                    const option = document.createElement("option");
+                                    option.value = faculty.mentorName;
+                                    option.textContent = faculty.mentorName;
+                                    option.selected = true;
+                                    selectFaculty.appendChild(option);
+
+                                    selectFacultyId.value = faculty.mentorId;
+                                })
+                            }
+                        }
+
+                    } catch (error) {
+                        console.log("Error while fetching faculty", error);
+                    }finally{
+                        document.getElementById("fullscreenLoaderSchedule").style.display = 'none';
+                    }
+                }
+
+                function checkTime(obj){
+
+                    if(obj != undefined || obj != '' || obj != ""){
+
+                        if(obj.value > 23 || obj.value < 0){
+                            obj.value = "";
+                            document.getElementById('slotEndTime').value = "";
+                            return;
+                        }
+                        if(obj.value.length > 2){
+                            obj.value = "";
+                            document.getElementById('slotEndTime').value = "";
+                            return;
+                        }
+
+                        const value = parseInt(document.getElementById('slotStartTime').value) + 1;
+                        document.getElementById('slotEndTime').value = value;
+                        return;
+                    }
+                }
+
+                function addStudents(){
+                    const input = document.getElementById("sendStudents");
+                    const id = Number(input.value.trim());
+                    const message = document.getElementById("studentsIdsAdded");
+                    
+                    message.textContent = "";
+
+                    if(!id){
+                        alert('Please enter a valid number!!!');
+                        return;
+                    }
+                    if(studentSelectedIds.length > 4){
+                        alert('Max 5 students can be added!!!');
+                        return;
+                    }
+
+                    if(!studentAllIds.includes(id)){
+                        alert('Please enter a valid ID!!!');  
+                        return;
+                    }
+
+                    if(studentSelectedIds.includes(id)){
+                        alert('ID already added for this slot!!!');
+                        return;
+                    }
+
+                    studentSelectedIds.push(id);
+                    message.textContent = `Added ID: ${id}, Current IDs: ${studentSelectedIds.join(", ")}`;
+
+                    input.value="";
+                }
+
+                function workInProgClass(){
+                    const calendar = document.getElementById("calendar");
+                    calendar.readOnly = false;
+                    calendar.value = "";
+                    calendar.style.backgroundColor = "white";
+                }
+
+                async function submitScheduleForm(){
+
+                    const slotDate = document.getElementById("calendar").value;
+                    const timeSlot = document.getElementById("slotStartTime").value + "-" + document.getElementById("slotEndTime").value;
+                    const classCourseId = document.getElementById("hiddenSubject").value;
+                    const classFacultyId = document.getElementById("hiddenFaculty").value;
+                    const classStudentId = studentSelectedIds;
+                    const classStatus = "NEW";
+
+                    if(slotDate == undefined || slotDate === "" || slotDate === ''){
+                        alert('Date is Empty!');
+                        return;
+                    }
+                    if(timeSlot == undefined || timeSlot === "" || timeSlot === ''){
+                        alert('Time slot is Empty!');
+                        return;
+                    }
+                    if(classCourseId == undefined || classCourseId === "" || classCourseId === ''){
+                        alert('Please Select a course for Scheduling!');
+                        console.error('CourseId is Empty!');
+                        return;
+                    }
+                    if(classFacultyId == undefined || classFacultyId == "" || classFacultyId === ''){
+                        console.error('FacultyId is Empty!');
+                        return;
+                    }
+                    if(classStudentId == undefined || classStudentId == "" || classStudentId === ''){
+                        alert('Students need to be added for scheduling the class!!!');
+                        console.error('Student array is Empty!');
+                        return;
+                    }
+                    if(classStatus == undefined || classStatus == "" || classStatus === ''){
+                        console.error('class status is Empty!');
+                        return;
+                    }
+
+                    const submitData = {
+                        slotDate : slotDate,
+                        timeSlot : timeSlot,
+                        classCourseId : classCourseId,
+                        classFacultyId : classFacultyId,
+                        classStudentId : classStudentId,
+                        classStatus : classStatus
+                    }
+
+                    console.log(submitData);
+
+                    try {
+                        const response = await fetch('http://localhost:8089/class/scheduleclass', {
+                            method:'POST',
+                            headers:{
+                                'Content-Type':'application/json'
+                            },
+                                body: JSON.stringify(submitData)
+                            })
+                            .then(response => {
+                                if(!response.ok){
+                                    throw new Error('Failed');
+                                }
+                                return response.json();
+                            })
+                            .then(result => {
+                                sendScheduleEmail(submitData.slotDate, submitData.timeSlot, submitData.classStudentId);
+                                alert('Please note down the class id for reference! ID: -- ' + result.data.classId);
+                                setTimeout(() => {
+                                    location.reload();
+                                },1000);
+                            })
+                        
+                    } catch (error) {
+                        console.log("ahfajf" + error);
+                        setTimeout(() => {
+                            location.reload();
+                        },3000);
+                    }
+                    
+                }
+
+                async function sendScheduleEmail(scheduleDate, timeSlot, studentIds) {
+
+                    const courseName = document.getElementById("sendSubject").value;
+                    const facultyName = document.getElementById("sendFaculty").value;
+                    
+                    
+                    try {
+                        const studentSharedBeanArray = await Promise.all(studentIds.map(async id => {
+                        const response = await fetch('http://localhost:8088/student/getStudent/' + id);
+                        const data = await response.json();
+
+                            return {
+                                id: data.data.studentId,
+                                email: data.data.studentEmail,
+                                firstName: data.data.studentFirstName,
+                                lastName: data.data.studentLastName,
+                                courseName: courseName,
+                                facultyName: facultyName,
+                                score: null,
+                                courseStatus: null,
+                                mailSentStatus: null
+                            };
+                        }));
+
+                        const response = await fetch('http://localhost:8089/class/sendClassScheduleMail?date=' + scheduleDate + '&timeSlot=' + timeSlot , {
+                            method:'POST',
+                            headers:{
+                                'Content-Type':'application/json'
+                            },
+                                body: JSON.stringify(studentSharedBeanArray)
+                        })
+                        .then(response => {
+                            if(!response.ok){
+                                throw new Error('Failed');
+                            }
+                            return response.json();
+                        })
+                    } catch (error) {
+                        console.log("Error while sending schedule Email!! -->" + error);
+                        return;
+                    }
+                }
+            
+                /*-------------------------------------------------------------------------------------*/
+
+                async function fetchClass(){
+                    document.getElementById("fullscreenLoaderView").style.display = 'flex';
+                    try {
+                        const id = document.getElementById("classSearchId").value;
+                        const response = await fetch('http://localhost:8089/class/getClass/' + id);
+                        const data = await response.json();
+                        if(data.state == false){
+                            alert('Class not found!!');
+                            return;
+                        }
+                        classDetail = data.data;
+                        document.getElementById("calendar").value = classDetail.slotDate;
+                        const timeArr = classDetail.timeSlot.split("-");
+                        document.getElementById("slotStartTime").value = timeArr[0];
+                        document.getElementById("slotEndTime").value = timeArr[1];
+                        document.getElementById("viewSubject").value = classDetail.classCourseName;
+                        document.getElementById("viewFaculty").value = classDetail.classFacultyName;
+
+                        const radios = document.getElementsByName("radioGrpName");
+                        radios.forEach(radio => radio.disabled = false);
+
+                        if(classDetail.status === "NEW"){
+                            document.getElementById("statusNew").checked = true;
+                        }else if(classDetail.status === "WIP"){
+                            document.getElementById("statusWip").checked = true;
+                        }else if(classDetail.status === "COMP"){
+                            document.getElementById("statusComp").checked = true;
+                            const radios = document.getElementsByName("radioGrpName");
+                            radios.forEach(radio => radio.disabled = true);
+                        }
+
+                        const container = document.getElementById("namedContainer");
+                        container.innerHTML = "";
+
+                        const studentsView = classDetail.classStudent;
+                        const studentsViewCourseStatus = classDetail.studentScoreStatus;
+
+
+                        studentCourseDetailFinal = [];
+
+                        const lengthArray = Math.max(studentsView.length, studentsViewCourseStatus.length);
+
+                        for(let i=0; i<lengthArray; i++){
+                                studentCourseDetailFinal.push({
+                                    studentId: studentsView[i]?.id || studentsViewCourseStatus[i].studentId,
+                                    email: studentsView[i].email,
+                                    firstName: studentsView[i].firstName,
+                                    lastName: studentsView[i].lastName,
+                                    score: [null, undefined, -1].includes(studentsViewCourseStatus[i].score) ? 0 :  studentsViewCourseStatus[i].score,
+                                    status: studentsViewCourseStatus[i]?.status || 'No',
+                                    mailSentStatus : studentsViewCourseStatus[i].mailSentStatus
+                                });
+                        };
+
+                        if(Array.isArray(studentCourseDetailFinal)){
+                            studentCourseDetailFinal.forEach(students => {
+                                const row = document.createElement("div");
+                                row.style.display = "flex";
+                                row.style.justifyContent = "space-evenly";
+                                row.style.alignItems = "center";
+
+                                const nameLabel = document.createElement("span");
+                                nameLabel.textContent = students.studentId + ") " + students.firstName + " " + students.lastName + ": ";
+                                nameLabel.style.marginRight = "10px";
+                                
+                                const studentFirstName = document.createElement("input");
+                                studentFirstName.type = "hidden";
+                                studentFirstName.className = "hiddenStudentFirstName";
+                                studentFirstName.value = students.firstName;
+
+                                const studentLastName = document.createElement("input");
+                                studentLastName.type = "hidden";
+                                studentLastName.className = "hiddenStudentLastName";
+                                studentLastName.value = students.lastName;
+
+                                const studentId = document.createElement("input");
+                                studentId.type = "hidden";
+                                studentId.className = "hiddenStudentId";
+                                studentId.value = students.studentId;
+
+                                const studentEmail = document.createElement("input");
+                                studentEmail.type = "hidden";
+                                studentEmail.className = "hiddenEmailId";
+                                studentEmail.value = students.email;
+
+                                const numberInput = document.createElement("input");
+                                numberInput.type = "number";
+                                numberInput.required = true;
+                                numberInput.className = "studentScore";
+                                numberInput.placeholder = "Enter Score...";
+                                numberInput.style.marginRight = "10px";
+                                numberInput.style.padding = "5px 10px";
+                                numberInput.style.margin = "4px 0";
+                                numberInput.style.boxSizing = "border-box";
+                                numberInput.style.border = "2px solid #ccc";
+                                numberInput.style.borderRadius = "4px";
+                                numberInput.style.fontSize = "16px";
+                                numberInput.value = students.score != 0 ? students.score : undefined;
+
+                                const completionLabel = document.createElement("span");
+                                completionLabel.textContent = "Completed? : ";
+                                completionLabel.style.margin = "10px";
+
+                                const dropdown = document.createElement("select");
+                                dropdown.className = "completionStatus";
+                                dropdown.title = "Completed?";
+                                dropdown.style.padding = "5px 10px";
+                                dropdown.style.border = "2px solid #ccc";
+                                dropdown.style.borderRadius = "4px";
+                                dropdown.style.fontSize = "16px";
+                                dropdown.value = students.status;
+
+                                const optionYes = document.createElement("option");
+                                optionYes.value = "no";
+                                optionYes.textContent = "No";
+
+                                const optionNo = document.createElement("option");
+                                optionNo.value = "yes";
+                                optionNo.textContent = "Yes";
+                                
+                                dropdown.appendChild(optionYes);
+                                dropdown.appendChild(optionNo);
+                                
+                                if (students.status === "yes") {
+                                    optionNo.selected = true;
+                                    optionYes.disabled = true;
+                                    numberInput.disabled = true;
+                                } else {
+                                    optionYes.selected = true;
+                                }
+
+                                const studentEmailSentStatus = document.createElement("input");
+                                studentEmailSentStatus.type = "hidden";
+                                studentEmailSentStatus.className = "hiddenStudentEmailSentStatus";
+                                studentEmailSentStatus.value = students.mailSentStatus;
+
+                                row.appendChild(nameLabel);
+                                row.appendChild(studentFirstName);
+                                row.appendChild(studentLastName);
+                                row.appendChild(studentId);
+                                row.appendChild(studentEmail);
+                                row.appendChild(numberInput);
+                                row.appendChild(completionLabel);
+                                row.appendChild(dropdown);
+                                row.appendChild(studentEmailSentStatus);
+                                container.appendChild(row);
+                                container.style.display = "Flex";
+                                container.style.flexDirection = "column";
+                                container.style.justifyContent = "Center";
+                                container.style.alignItems = "Center";
+                                container.style.gap = "10px";
+
+                            });
+
+                        }
+                    } catch (error) {
+                        console.log("Error while fetching Class!!!", error)
+                    }finally{
+                        document.getElementById("fullscreenLoaderView").style.display = 'none';
+                    }
+                    
+                }
+            
+                async function submitClassForm(){
+
+                    try {
+                        const classId = document.getElementById("classSearchId").value;
+                        const courseName = document.getElementById("viewSubject").value;
+                        const facultyName = document.getElementById("viewFaculty").value;
+                        const classStatus = document.querySelector('input[name=radioGrpName]:checked').value;
+
+                        const rows = document.querySelectorAll("#namedContainer > div"); 
+                        const studentsUpdateArr = [];
+
+                        rows.forEach(row => {
+                            const studentFirstName = row.querySelector(".hiddenStudentFirstName")?.value;
+                            const studentLastName = row.querySelector(".hiddenStudentLastName")?.value;
+                            const studentEmail = row.querySelector(".hiddenEmailId")?.value;
+                            const studentId = row.querySelector(".hiddenStudentId")?.value;
+                            const score = row.querySelector(".studentScore")?.value;
+                            if(score == undefined || score == '' || score == ""){
+                                alert('Score Field is mandatory!!!');
+                                throw new Error("Score Field is Empty!");
+                            }
+                            const completed = row.querySelector(".completionStatus")?.value;
+                            const mailSentStatus = row.querySelector(".hiddenStudentEmailSentStatus")?.value;
+
+                            studentsUpdateArr.push({
+                                id: studentId,
+                                email : studentEmail,
+                                firstName : studentFirstName, 
+                                lastName : studentLastName,
+                                courseName : courseName,
+                                facultyName : facultyName,
+                                score : score,
+                                courseStatus : completed,
+                                mailSentStatus: mailSentStatus
+                            });
+                        });
+
+                        const finalViewJson = {
+                            classId : classId,
+                            classStatus : classStatus,
+                            students : studentsUpdateArr
+                        };
+
+
+                        const response = await fetch('http://localhost:8089/class/updateClassScoreStudent', {
+                            method:'POST',
+                            headers:{
+                                'Content-Type':'application/json'
+                            },
+                            body: JSON.stringify(finalViewJson)
+                        });
+                        if(!response.ok){
+                            throw new Error('Failed to update score!');
+                        }
+                        const data = await response.json();
+                        
+                        sendEmail(classId, data.data);
+                                                
+                        setTimeout(() => {
+                            location.reload();
+                        }, 100); 
+
+                        
+                    } catch (error) {
+                        console.log(error);
+                    }
+                }
+
+                async function sendEmail(classId, data) {
+
+                    try {
+                        const responseEmail = await fetch('http://localhost:8089/class/sendMail/' + classId, {
+                            method:'POST',
+                            headers:{
+                                'Content-Type':'application/json'
+                            },
+                            body: JSON.stringify(data)
+                        });
+                        if(!responseEmail.ok){
+                            throw new Error('Failed to sent Mail!');
+                        }
+                        const dataEmail = await responseEmail.json();
+                        
+                    } catch (error) {
+                        console.log(error);
+                    }
+                }
+            
+            /*-------------------------------------------------------------------------------------*/
+
+            async function fetchAllClasses(){
+                document.getElementById("fullscreenLoaderClasses").style.display = 'flex';
+                try {
+                    const searchCalendar = document.getElementById("calendar").value;
+                    const slotStartTime = document.getElementById("slotStartTime").value;
+                    const slotEndTime = document.getElementById("slotEndTime").value;
+
+                    let searchTimeSlot = null;
+                    if (slotStartTime && slotEndTime) {
+                        searchTimeSlot = `${slotStartTime}-${slotEndTime}`;
+                    }
+
+                    let url = "http://localhost:8089/class/getAllClassesDateTime";
+
+                    if (!searchCalendar && searchTimeSlot) {
+                        url += `?timeSlot=${encodeURIComponent(searchTimeSlot)}`;
+                    } else if (searchCalendar && !searchTimeSlot) {
+                        url += `?date=${encodeURIComponent(searchCalendar)}`;
+                    } else if (searchCalendar && searchTimeSlot) {
+                        url += `?date=${encodeURIComponent(searchCalendar)}&timeSlot=${encodeURIComponent(searchTimeSlot)}`;
+                    }
+
+
+                    const response = await fetch(url);
+                    const data = await response.json();
+
+                    if(data.state == false){
+                        throw new Error(data.data);
+                    }
+
+                    if(data.data.length == 0){
+                        alert('No class Found!');
+                        return;
+                    }
+
+                    const innerClass = data.data;
+
+                    const container = document.getElementById("searchAllClasses-class-container-id");
+                    container.innerHTML = "";
+
+                    const headerRow = document.createElement("div");
+                    headerRow.style.display = "flex";
+                    headerRow.style.position = "sticky";
+                    headerRow.style.alignItems = "center";
+                    headerRow.style.top = 0;
+                    headerRow.style.zIndex = 10;                
+                    headerRow.style.minHeight = "30px";
+                    headerRow.style.minWidth = "90vw";                   
+                    headerRow.style.backgroundColor = "#DEE8CE";
+                    headerRow.style.opacity = "1";
+
+
+                    const headerDate = document.createElement("h3");
+                    headerDate.textContent = "Date";
+                    headerDate.style.textDecoration = "underline";
+                    headerDate.style.flex = 1;
+                    headerDate.style.textAlign ="left";
+                    headerDate.style.whiteSpace ="nowrap";
+                    headerDate.style.overflow ="hidden";
+                    headerDate.style.textOverflow ="ellipsis";
+                    headerDate.style.textAlign = "center";
+
+                    const headerTime = document.createElement("h3");
+                    headerTime.textContent = "Slot Time";
+                    headerTime.style.textDecoration = "underline";
+                    headerTime.style.flex = 1;
+                    headerTime.style.textAlign ="left";
+                    headerTime.style.whiteSpace ="nowrap";
+                    headerTime.style.overflow ="hidden";
+                    headerTime.style.textOverflow ="ellipsis";
+                    headerTime.style.textAlign = "center";
+
+                    const headerClassId = document.createElement("h3");
+                    headerClassId.textContent = "Class ID";
+                    headerClassId.style.textDecoration = "underline";
+                    headerClassId.style.flex = 1;
+                    headerClassId.style.textAlign ="left";
+                    headerClassId.style.whiteSpace ="nowrap";
+                    headerClassId.style.overflow ="hidden";
+                    headerClassId.style.textOverflow ="ellipsis";
+                    headerClassId.style.textAlign = "center";                    
+
+                    const headerClassStatus = document.createElement("h3");
+                    headerClassStatus.textContent = "Class Status";
+                    headerClassStatus.style.textDecoration = "underline";
+                    headerClassStatus.style.flex = 1;
+                    headerClassStatus.style.textAlign ="left";
+                    headerClassStatus.style.whiteSpace ="nowrap";
+                    headerClassStatus.style.overflow ="hidden";
+                    headerClassStatus.style.textOverflow ="ellipsis";
+                    headerClassStatus.style.textAlign = "center";   
+
+                    const headerCourseName = document.createElement("h3");
+                    headerCourseName.textContent = "Course";
+                    headerCourseName.style.textDecoration = "underline";
+                    headerCourseName.style.flex = 1;
+                    headerCourseName.style.textAlign ="left";
+                    headerCourseName.style.whiteSpace ="nowrap";
+                    headerCourseName.style.overflow ="hidden";
+                    headerCourseName.style.textOverflow ="ellipsis";
+                    headerCourseName.style.textAlign = "center";   
+
+                    const headerFacultyName = document.createElement("h3");
+                    headerFacultyName.textContent = "Faculty";
+                    headerFacultyName.style.textDecoration = "underline";
+                    headerFacultyName.style.flex = 1;
+                    headerFacultyName.style.textAlign ="left";
+                    headerFacultyName.style.whiteSpace ="nowrap";
+                    headerFacultyName.style.overflow ="hidden";
+                    headerFacultyName.style.textOverflow ="ellipsis";
+                    headerFacultyName.style.textAlign = "center"; 
+
+                    const headerStudents = document.createElement("h3");
+                    headerStudents.textContent = "Student IDs";
+                    headerStudents.style.textDecoration = "underline";
+                    headerStudents.style.flex = 1;
+                    headerStudents.style.textAlign ="left";
+                    headerStudents.style.whiteSpace ="nowrap";
+                    headerStudents.style.overflow ="hidden";
+                    headerStudents.style.textOverflow ="ellipsis";
+                    headerStudents.style.textAlign = "center"; 
+
+                    headerRow.appendChild(headerDate);
+                    headerRow.appendChild(headerTime);
+                    headerRow.appendChild(headerClassId);
+                    headerRow.appendChild(headerClassStatus);
+                    headerRow.appendChild(headerCourseName);
+                    headerRow.appendChild(headerFacultyName);
+                    headerRow.appendChild(headerStudents);
+                    container.append(headerRow);
+
+                    const rowsContainer = document.createElement("div");                    
+
+                    if(Array.isArray(innerClass)){
+                        innerClass.forEach((inner, index) => {
+                            const headerRowValue = document.createElement("div");
+                            headerRowValue.style.display = "flex";
+                            headerRowValue.style.fontSize = "large";
+                            headerRowValue.style.marginBottom = "15px";
+                            headerRowValue.style.minWidth = "90vw";
+                            headerRowValue.style.borderBottom = "1px solid #000";
+
+                            const headerCount = document.createElement("span");
+                            headerCount.textContent = (index+1) + ")";
+                            headerCount.style.textAlign ="left";
+                            headerCount.style.whiteSpace ="nowrap";
+                            headerCount.style.overflow ="hidden";
+                            headerCount.style.textOverflow ="ellipsis";
+                            headerCount.style.textAlign = "center";
+
+                            const headerDateValue = document.createElement("span");
+                            headerDateValue.textContent = inner.date;
+                            headerDateValue.style.flex = 1;
+                            headerDateValue.style.textAlign ="left";
+                            headerDateValue.style.whiteSpace ="nowrap";
+                            headerDateValue.style.overflow ="hidden";
+                            headerDateValue.style.textOverflow ="ellipsis";
+                            headerDateValue.style.textAlign = "center";
+
+                            const headerTimeValue = document.createElement("span");
+                            headerTimeValue.textContent = inner.slotTime;
+                            headerTimeValue.style.flex = 1;
+                            headerTimeValue.style.textAlign ="left";
+                            headerTimeValue.style.whiteSpace ="nowrap";
+                            headerTimeValue.style.overflow ="hidden";
+                            headerTimeValue.style.textOverflow ="ellipsis";
+                            headerTimeValue.style.textAlign = "center";
+
+                            const headerClassIdValue = document.createElement("span");
+                            headerClassIdValue.textContent = inner.classId;
+                            headerClassIdValue.style.flex = 1;
+                            headerClassIdValue.style.textAlign ="left";
+                            headerClassIdValue.style.whiteSpace ="nowrap";
+                            headerClassIdValue.style.overflow ="hidden";
+                            headerClassIdValue.style.textOverflow ="ellipsis";
+                            headerClassIdValue.style.textAlign = "center";
+
+                            const headerClassStatusValue = document.createElement("span");
+                            headerClassStatusValue.textContent = inner.classStatus;
+                            headerClassStatusValue.style.flex = 1;
+                            headerClassStatusValue.style.textAlign ="left";
+                            headerClassStatusValue.style.whiteSpace ="nowrap";
+                            headerClassStatusValue.style.overflow ="hidden";
+                            headerClassStatusValue.style.textOverflow ="ellipsis";
+                            headerClassStatusValue.style.textAlign = "center";
+
+                            const headerCourseNameValue = document.createElement("span");
+                            headerCourseNameValue.textContent = inner.courseName;
+                            headerCourseNameValue.style.flex = 1;
+                            headerCourseNameValue.style.textAlign ="left";
+                            headerCourseNameValue.style.whiteSpace ="nowrap";
+                            headerCourseNameValue.style.overflow ="hidden";
+                            headerCourseNameValue.style.textOverflow ="ellipsis";
+                            headerCourseNameValue.style.textAlign = "center";
+
+                            const headerFacultyNameValue = document.createElement("span");
+                            headerFacultyNameValue.textContent = inner.facultyName;
+                            headerFacultyNameValue.style.flex = 1;
+                            headerFacultyNameValue.style.textAlign ="left";
+                            headerFacultyNameValue.style.whiteSpace ="nowrap";
+                            headerFacultyNameValue.style.overflow ="hidden";
+                            headerFacultyNameValue.style.textOverflow ="ellipsis";
+                            headerFacultyNameValue.style.textAlign = "center";
+
+                            const headerStudentIdsValuePlaceholder = document.createElement("span");
+                            headerStudentIdsValuePlaceholder.textContent = inner.studentIds;
+                            headerStudentIdsValuePlaceholder.style.flex = 1;
+                            headerStudentIdsValuePlaceholder.style.textAlign ="left";
+                            headerStudentIdsValuePlaceholder.style.whiteSpace ="nowrap";
+                            headerStudentIdsValuePlaceholder.style.overflow ="hidden";
+                            headerStudentIdsValuePlaceholder.style.textOverflow ="ellipsis";
+                            headerStudentIdsValuePlaceholder.style.textAlign = "center";
+
+                            headerRowValue.appendChild(headerCount);
+                            headerRowValue.appendChild(headerDateValue);
+                            headerRowValue.appendChild(headerTimeValue);
+                            headerRowValue.appendChild(headerClassIdValue);
+                            headerRowValue.appendChild(headerClassStatusValue);
+                            headerRowValue.appendChild(headerCourseNameValue);
+                            headerRowValue.appendChild(headerFacultyNameValue);
+                            headerRowValue.appendChild(headerStudentIdsValuePlaceholder);
+                            rowsContainer.append(headerRowValue);
+                        })
+                    }
+
+                    rowsContainer.style.display = "flex";
+                    rowsContainer.style.flexDirection = "column";
+                    rowsContainer.style.alignItems = "center";
+                    container.append(rowsContainer);
+
+                    container.style.display = "flex";
+                    container.style.flexDirection = "column";
+                    container.style.alignItems = "center";
+                    container.style.gap = "5vh";
+                    container.style.minHeight = "30vh";
+                    container.style.height = "60vh";
+                    container.style.overflowY = "auto";
+                    container.style.overflowX = "hidden";
+                    container.style.border = "1px solid #ccc";
+                    container.style.backgroundColor = "#DEE8CE";
+                } catch (error) {
+                    alert('Error in fetch classes');
+                    console.log(error);
+                }finally{
+                    document.getElementById("fullscreenLoaderClasses").style.display = 'none';
+                }
+            }
+            
+            </script>
+        </head>
+        <body>
+            <div class="footer-main" id="footer-content">
+                <!-- <div th:insert="~{events/scheduleclass :: scheduleClass}"></div> -->
+            </div>
+        </body>
+    </div>
+</body>
+</html>

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<body>
+    <div th:fragment="headerFrag">
+        <head>
+            <link rel="stylesheet" th:href="@{/css/fragments/header.css}" href="/css/fragments/header.css">
+        </head>
+        <body>
+            <div class="header-main">
+                <div th:insert="~{header-fragments/headertop :: headerFragTop}"></div>
+                <div th:insert="~{header-fragments/headerbottom :: headerFragBottom}"></div>
+            </div>
+        </body>
+    </div>
+</body>
+</html>

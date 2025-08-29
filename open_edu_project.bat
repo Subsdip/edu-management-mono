@@ -1,0 +1,8 @@
+@echo off
+start "" "C:\Users\subhadip.mukherjee\AppData\Local\Programs\Microsoft VS Code\Code.exe" "C:\Users\subhadip.mukherjee\OneDrive - Infosys Limited\Desktop\JAVA\EducationSystem\Backend\course" --new-window
+start "" "C:\Users\subhadip.mukherjee\AppData\Local\Programs\Microsoft VS Code\Code.exe" "C:\Users\subhadip.mukherjee\OneDrive - Infosys Limited\Desktop\JAVA\EducationSystem\Backend\mentor" --new-window
+start "" "C:\Users\subhadip.mukherjee\AppData\Local\Programs\Microsoft VS Code\Code.exe" "C:\Users\subhadip.mukherjee\OneDrive - Infosys Limited\Desktop\JAVA\EducationSystem\Backend\schedulereactive" --new-window
+start "" "C:\Users\subhadip.mukherjee\AppData\Local\Programs\Microsoft VS Code\Code.exe" "C:\Users\subhadip.mukherjee\OneDrive - Infosys Limited\Desktop\JAVA\EducationSystem\Backend\student" --new-window
+start "" "C:\Users\subhadip.mukherjee\AppData\Local\Programs\Microsoft VS Code\Code.exe" "C:\Users\subhadip.mukherjee\OneDrive - Infosys Limited\Desktop\JAVA\EducationSystem\Frontend\view" --new-window
+start "" "C:\Users\subhadip.mukherjee\AppData\Local\Programs\Microsoft VS Code\Code.exe" "C:\Users\subhadip.mukherjee\OneDrive - Infosys Limited\Desktop\JAVA\EducationSystem\Backend\email" --new-window
+start "" "C:\Users\subhadip.mukherjee\AppData\Local\Programs\Microsoft VS Code\Code.exe" "C:\Users\subhadip.mukherjee\OneDrive - Infosys Limited\Desktop\JAVA\EducationSystem\Backend\admin" --new-window

@@ -1,0 +1,102 @@
+.fullscreen-loader-classes {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(255, 255, 255, 0.8); 
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999; 
+}
+
+.loaderClasses {
+  border: 8px solid #f3f3f3;
+  border-top: 8px solid #F08B51;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+textarea {
+    padding: 10px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background-color: #f9f9f9;
+    color: #333;
+    outline: none;
+    transition: border-color 0.3s ease;
+    max-width: 140px;
+    transition: border-color 0.3s ease;
+}
+
+input:focus,
+textarea:focus {
+    border-color: #007BFF;
+    outline: none;
+    background-color: #f0f8ff;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #999;
+    font-style: italic;
+}
+
+.searchAllClasses-main{
+    display: flex;
+    background-color: #DEE8CE;
+    justify-content: center;
+    align-items: center;
+    min-height: 10vh;
+    text-decoration: underline;
+}
+
+
+.searchAllClasses-class-table{
+    display: flex;
+    background-color: #DEE8CE;
+    min-height: 10vh;
+    justify-content: center;
+    align-items: center;
+    gap: 40px;
+}
+
+button{
+    background-color: #F08B51;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.calender{
+    padding: 10px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background-color: #f9f9f9;
+    color: #333;
+    outline: none;
+    min-width: 200px;
+}
+
+label{
+    font-size: large;
+    font-weight: 100;
+    font-family: 'Courier New', Courier, monospace;
+}

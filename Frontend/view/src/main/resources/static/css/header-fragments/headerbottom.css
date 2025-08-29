@@ -1,0 +1,16 @@
+.header-main-bottom{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: blanchedalmond;
+    height: 5vh;
+    
+}
+
+.header-main-bottom button{
+    font-size: small;
+    font-weight: 600;
+    all: unset;
+    text-decoration: underline;
+    cursor: pointer;
+}

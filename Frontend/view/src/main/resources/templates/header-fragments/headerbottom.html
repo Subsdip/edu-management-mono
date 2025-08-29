@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<body>
+    <div th:fragment="headerFragBottom">
+        <head>
+            <link rel="stylesheet" th:href="@{/css/header-fragments/headerbottom.css}" href="/css/header-fragments/headerbottom.css">
+        <script>
+            window.addEventListener("DOMContentLoaded", ()=> {
+            const lastUrl = localStorage.getItem("footer-content");
+            if(lastUrl) loadFooterDynamically(lastUrl);
+            });
+
+            function loadFooterDynamically(url){
+                fetch(url)
+                .then(res => res.text())
+                .then(html => {
+                    document.getElementById('footer-content').innerHTML = html;
+                    localStorage.setItem('footer-content',url);
+                });
+            }
+        </script>
+
+        </head>
+        <body>
+            <div class="header-main-bottom">
+                <button id="scheduleFragmentId" onclick="loadFooterDynamically('/schedule'),initFragment()">Schedule Class</button>
+                <button onclick="loadFooterDynamically('/view')">Review Class</button>
+                <button onclick="loadFooterDynamically('/search')">Search Class</button>
+            </div>
+        </body>
+    </div>
+</body>
+</html>

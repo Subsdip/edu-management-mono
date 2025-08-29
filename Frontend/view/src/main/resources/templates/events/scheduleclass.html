@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<body>
+    <div th:fragment="scheduleClass">
+        <head>
+            <link rel="stylesheet" th:href="@{/css/events/scheduleclass.css}" href="/css/events/scheduleclass.css">
+            <script>
+                
+            </script>
+        </head>
+        <body>
+            <div class="scheduleClass-main">
+                <h2>Schedule Class</h2>
+
+            <div class="fullscreen-loader-schedule" id="fullscreenLoaderSchedule" style="display: none;">
+                <div class="loaderSchedule" id="loader"></div>
+            </div>
+                <form class="scheduleClass-main-form">
+                    <div class="scheduleClass-main-form-top">
+                        <div class="scheduleClass-main-form-left">
+                            <label for="calendar">Select a date:
+                                <input type="date" id="calendar" class="calender" onchange="checkBackDate(this)">
+                            </label>
+                            <label class="scheduleClass-main-form-subject">Subject: 
+                                <select id="sendSubject"></select>
+                                <input type="hidden" id="hiddenSubject">
+                                <button type="button" onclick="fetchAllCourse();fetchAllAvailableStudents();">Search</button>
+                            </label>
+                            <label class="scheduleClass-main-form-faculty">Faculty: 
+                                <select id="sendFaculty"></select>
+                                <input type="hidden" id="hiddenFaculty">
+                            </label>
+                        </div>
+                        <div class="scheduleClass-main-form-right">
+                            <label class="scheduleClass-main-form-slot-time">Slot Time (24-Hour): 
+                                <input type="number" id="slotStartTime" min="0" max="23" maxlength="2" onkeyup="checkTime(this)">
+                                <a>-</a>
+                                <input type="number" id="slotEndTime" min="0" max="23" maxlength="2" readonly>
+                            </label>
+                            <label class="scheduleClass-main-form-students">Students (Max:5): 
+                                <input type="text" id="sendStudents" placeholder="Enter Student Ids"/>
+                                <button type="button" onclick="addStudents()">Add</button>
+                                <p id="studentsIdsAdded"></p>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="scheduleClass-main-form-bottom">
+                        <button type="button" onclick="submitScheduleForm()">Submit</button>
+                    </div>
+                </form>
+            </div>
+        </body>
+    </div>
+</body>
+</html>

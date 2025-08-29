@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<body>
+    <div th:fragment="searchAllClasses">
+        <head>
+            <link rel="stylesheet" th:href="@{/css/events/searchallclasses.css}" href="/css/events/searchallclasses.css">
+        </head>
+        <body>
+            <div class="searchAllClasses-main">
+                <h2>Search Class</h2>
+            </div>
+            <div class="fullscreen-loader-classes" id="fullscreenLoaderClasses" style="display: none;">
+                <div class="loaderClasses" id="loader"></div>
+            </div>
+            <div class="searchAllClasses-class-table">
+                <div class="searchAllClasses-class-table-calender">
+                    <label for="calendar">Date:
+                        <input type="date" id="calendar" class="calender">
+                    </label>
+                </div>
+                <div class="searchAllClasses-class-table-time-slot">
+                    <label class="searchAllClasses-main-slot-time">Slot Time (24-Hour): 
+                        <input type="number" id="slotStartTime" min="0" max="23" maxlength="2" onkeyup="checkTime(this)">
+                        <a>-</a>
+                        <input type="number" id="slotEndTime" min="0" max="23" maxlength="2" readonly>
+                    </label>
+                </div>
+                <button type="button" onclick="fetchAllClasses()">Search</button>
+            </div>
+            <div class="searchAllClasses-class-container" id="searchAllClasses-class-container-id">
+
+            </div>
+            </form>
+        </body>
+    </div>
+</body>
+</html>
